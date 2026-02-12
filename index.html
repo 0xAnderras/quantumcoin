@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Moneda Cuántica — Oráculo del Multiverso</title>
+<meta name="description" content="Consulta al multiverso. Cada lanzamiento colapsa infinitas posibilidades en UNA realidad. No tiras una moneda... eliges un universo.">
+<meta property="og:title" content="La Moneda Cuántica — Oráculo del Multiverso">
+<meta property="og:description" content="Consulta al multiverso. Cada lanzamiento colapsa infinitas posibilidades en UNA realidad.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gold: #FFD700;
+  --gold-deep: #FFA500;
+  --gold-glow: #FFE55C;
+  --electric-blue: #00D9FF;
+  --blue-mid: #0099FF;
+  --purple-deep: #4A148C;
+  --purple-mid: #6B2D8F;
+  --purple-light: #9C27B0;
+  --space-black: #020409;
+  --space-dark: #050B1A;
+  --space-blue: #0A1628;
+  --white: #F0F0FF;
+  --transition-fast: 0.3s cubic-bezier(0.4,0,0.2,1);
+  --transition-bounce: 0.6s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: 'Cormorant Garamond', serif;
+  background: var(--space-black);
+  color: var(--white);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ===== LOADING SCREEN ===== */
+#loading-screen {
+  position: fixed; inset: 0;
+  background: var(--space-black);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+#loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.loading-orb {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--gold);
+  border-right-color: var(--electric-blue);
+  animation: loading-spin 1s linear infinite;
+  box-shadow: 0 0 30px var(--gold), inset 0 0 30px rgba(0,217,255,0.1);
+  margin-bottom: 2rem;
+}
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.3em;
+  color: var(--electric-blue);
+  text-transform: uppercase;
+  animation: loading-pulse 1.5s ease-in-out infinite;
+}
+@keyframes loading-pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+/* ===== SPACE BACKGROUND ===== */
+#space-canvas {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nebula {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
+  animation: nebula-drift 20s ease-in-out infinite alternate;
+}
+.nebula-1 { width: 600px; height: 400px; background: radial-gradient(ellipse, var(--purple-mid), transparent); top: -10%; left: -10%; animation-duration: 25s; }
+.nebula-2 { width: 500px; height: 600px; background: radial-gradient(ellipse, var(--blue-mid), transparent); bottom: -20%; right: -10%; animation-duration: 30s; animation-delay: -10s; }
+.nebula-3 { width: 400px; height: 300px; background: radial-gradient(ellipse, var(--gold-deep), transparent); top: 40%; left: 30%; opacity: 0.06; animation-duration: 18s; animation-delay: -5s; }
+@keyframes nebula-drift { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(30px,20px) scale(1.05)} }
+
+/* ===== STARS ===== */
+.stars-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.star {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+  animation: star-twinkle var(--duration, 3s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes star-twinkle {
+  0%,100% { opacity: var(--min-opacity, 0.2); transform: scale(1); }
+  50% { opacity: var(--max-opacity, 1); transform: scale(1.3); }
+}
+
+/* ===== MAIN LAYOUT ===== */
+#app {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1rem 4rem;
+}
+
+/* ===== HEADER ===== */
+.site-header {
+  text-align: center;
+  margin-bottom: 3rem;
+  animation: fade-down 1s ease 0.5s both;
+}
+@keyframes fade-down { from{opacity:0;transform:translateY(-30px)} to{opacity:1;transform:translateY(0)} }
+
+.site-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-glow) 40%, var(--gold-deep) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 0 20px rgba(255,215,0,0.5));
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.site-subtitle {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(0.6rem, 1.5vw, 0.8rem);
+  letter-spacing: 0.4em;
+  color: var(--electric-blue);
+  text-transform: uppercase;
+  margin-top: 0.5rem;
+  opacity: 0.8;
+}
+
+.quantum-divider {
+  display: flex; align-items: center; gap: 1rem;
+  margin: 1rem auto; width: fit-content;
+}
+.quantum-divider::before, .quantum-divider::after {
+  content: '';
+  width: 60px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.quantum-divider-icon { color: var(--gold); font-size: 1rem; }
+
+/* ===== PHASE 1 - INPUT SECTION ===== */
+#phase-input {
+  width: 100%;
+  max-width: 900px;
+  animation: fade-up 0.8s ease both;
+}
+@keyframes fade-up { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+#phase-input.fading-out { animation: fade-out-up 0.6s ease forwards; }
+@keyframes fade-out-up { to{opacity:0;transform:translateY(-40px)} }
+
+.decisions-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1.5rem;
+  align-items: center;
+  margin-bottom: 2.5rem;
+}
+
+.decision-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,215,0,0.15);
+  border-radius: 20px;
+  padding: 1.5rem;
+  transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+  backdrop-filter: blur(10px);
+}
+.decision-card:hover {
+  border-color: rgba(255,215,0,0.4);
+  box-shadow: 0 0 30px rgba(255,215,0,0.1);
+  transform: translateY(-2px);
+}
+
+.decision-label {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.decision-label.cara { color: var(--gold); }
+.decision-label.cruz { color: #C8A8FF; }
+.decision-label-icon { font-size: 1.2rem; }
+
+.decision-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.2);
+  color: var(--white);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.1rem;
+  font-style: italic;
+  padding: 0.5rem 0;
+  outline: none;
+  transition: border-color 0.3s;
+  caret-color: var(--gold);
+}
+.decision-input:focus { border-bottom-color: var(--gold); }
+.decision-input::placeholder { color: rgba(255,255,255,0.3); font-style: italic; }
+
+.vs-divider {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0.5rem;
+}
+.vs-text {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 1.5rem;
+  background: linear-gradient(180deg, var(--gold), var(--purple-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 10px rgba(255,215,0,0.3));
+}
+.vs-line { width: 1px; height: 40px; background: linear-gradient(180deg, transparent, var(--gold), transparent); }
+
+/* ===== LAUNCH BUTTON ===== */
+.launch-container {
+  display: flex; justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+#btn-launch {
+  position: relative;
+  background: linear-gradient(135deg, var(--purple-deep) 0%, var(--purple-mid) 50%, #2D0066 100%);
+  border: 2px solid var(--gold);
+  border-radius: 60px;
+  padding: 1.2rem 3rem;
+  color: var(--gold);
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(0.85rem, 2vw, 1.1rem);
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.3s, box-shadow 0.3s;
+  animation: btn-breathe 3s ease-in-out infinite;
+  overflow: hidden;
+  z-index: 1;
+}
+@keyframes btn-breathe {
+  0%,100% { box-shadow: 0 0 20px rgba(255,215,0,0.3), 0 0 40px rgba(107,45,143,0.3); }
+  50% { box-shadow: 0 0 35px rgba(255,215,0,0.6), 0 0 70px rgba(107,45,143,0.5), inset 0 0 30px rgba(255,215,0,0.05); }
+}
+#btn-launch:hover {
+  animation: none;
+  transform: scale(1.08);
+  box-shadow: 0 0 50px rgba(255,215,0,0.8), 0 0 100px rgba(107,45,143,0.6);
+}
+#btn-launch:active { transform: scale(0.96); }
+#btn-launch::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(255,215,0,0.15), transparent 60%);
+  opacity: 0; transition: opacity 0.3s;
+  border-radius: inherit;
+}
+#btn-launch:hover::before { opacity: 1; }
+
+.btn-launch-implosion {
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle, rgba(255,255,255,0.9), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+#btn-launch.imploding .btn-launch-implosion {
+  animation: implosion 0.5s ease forwards;
+}
+@keyframes implosion {
+  0% { opacity: 0; transform: scale(3); }
+  50% { opacity: 0.8; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(0); }
+}
+
+/* ===== PHASE 2 - COIN SECTION ===== */
+#phase-coin {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  width: 100%;
+}
+#phase-coin.visible { display: flex; }
+
+.coin-stage {
+  perspective: 1000px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2rem 0;
+}
+
+.coin-wrapper {
+  position: relative;
+  width: 200px; height: 200px;
+}
+
+.coin {
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  position: relative;
+  transform-style: preserve-3d;
+  cursor: crosshair;
+  animation: coin-float 3s ease-in-out infinite;
+}
+@keyframes coin-float {
+  0%,100% { transform: translateY(0) rotateY(0deg); }
+  50% { transform: translateY(-15px) rotateY(5deg); }
+}
+
+.coin.spinning {
+  animation: coin-spin-start 3s ease-in-out forwards;
+}
+@keyframes coin-spin-start {
+  0% { transform: translateY(0) rotateY(0deg) rotateX(0deg); }
+  15% { transform: translateY(-30px) rotateY(720deg) rotateX(30deg); }
+  40% { transform: translateY(-20px) rotateY(1440deg) rotateX(-20deg); }
+  70% { transform: translateY(-10px) rotateY(2000deg) rotateX(10deg); }
+  88% { transform: translateY(-5px) rotateY(2340deg) rotateX(-5deg); }
+  93% { transform: translateY(-8px) rotateY(2380deg) rotateX(3deg); }
+  96% { transform: translateY(-3px) rotateY(2400deg) rotateX(-2deg); }
+  100% { transform: translateY(0) rotateY(2520deg) rotateX(0deg); }
+}
+
+.coin-face {
+  position: absolute;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 5rem;
+  border: 4px solid var(--gold-deep);
+  overflow: hidden;
+}
+
+.coin-face-cara {
+  background: radial-gradient(ellipse at 35% 35%, #FFE880, #FFD700 40%, #CC9900 70%, #AA7700);
+  box-shadow: inset 0 0 30px rgba(0,0,0,0.3), inset 0 8px 20px rgba(255,255,255,0.4);
+}
+.coin-face-cruz {
+  background: radial-gradient(ellipse at 35% 35%, #E8C830, #D4A800 40%, #B08800 70%, #8A6600);
+  box-shadow: inset 0 0 30px rgba(0,0,0,0.3), inset 0 8px 20px rgba(255,255,255,0.3);
+  transform: rotateY(180deg);
+}
+
+.coin-symbol {
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  filter: drop-shadow(0 0 8px rgba(255,255,255,0.6));
+  user-select: none;
+}
+
+.coin-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(255,215,0,0.6);
+  animation: ring-pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+.coin-ring-1 { inset: -10px; animation-delay: 0s; }
+.coin-ring-2 { inset: -20px; opacity: 0.4; animation-delay: 0.3s; }
+.coin-ring-3 { inset: -32px; opacity: 0.2; animation-delay: 0.6s; }
+@keyframes ring-pulse {
+  0%,100% { transform: scale(1); opacity: var(--base-opacity, 0.6); }
+  50% { transform: scale(1.05); opacity: var(--base-opacity, 0.9); }
+}
+
+.coin-glow {
+  position: absolute; inset: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,215,0,0.3), transparent 70%);
+  animation: glow-pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes glow-pulse {
+  0%,100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.coin-shadow {
+  position: absolute;
+  bottom: -20px; left: 50%;
+  transform: translateX(-50%);
+  width: 120px; height: 20px;
+  background: radial-gradient(ellipse, rgba(0,0,0,0.5), transparent);
+  animation: shadow-pulse 2s ease-in-out infinite;
+}
+@keyframes shadow-pulse {
+  0%,100% { transform: translateX(-50%) scale(1); opacity: 0.5; }
+  50% { transform: translateX(-50%) scale(0.7); opacity: 0.2; }
+}
+
+.quantum-status {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  color: var(--electric-blue);
+  text-align: center;
+  animation: status-blink 1s ease-in-out infinite;
+  margin-top: 1rem;
+}
+@keyframes status-blink { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+/* ===== PARTICLES ===== */
+.particle-container {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: particle-burst var(--dur, 1.5s) ease-out forwards;
+}
+@keyframes particle-burst {
+  0% { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx,0), var(--ty,-200px)) scale(0); opacity: 0; }
+}
+
+/* ===== LIGHT RAY ===== */
+.light-ray {
+  position: fixed;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 100vh;
+  background: linear-gradient(180deg, transparent, rgba(255,215,0,0.8), transparent);
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  animation: light-ray-fall 0.8s ease forwards;
+}
+@keyframes light-ray-fall {
+  0% { opacity: 0; transform: translateX(-50%) scaleY(0); transform-origin: top; }
+  30% { opacity: 1; }
+  70% { opacity: 0.6; }
+  100% { opacity: 0; transform: translateX(-50%) scaleY(1); transform-origin: top; }
+}
+
+/* ===== PHASE 3 - RESULT ===== */
+#phase-result {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 800px;
+  width: 100%;
+  padding: 0 1rem;
+}
+#phase-result.visible { display: flex; }
+
+.result-heading {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(3rem, 10vw, 5.5rem);
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  line-height: 1;
+  animation: result-appear 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.2s both;
+}
+@keyframes result-appear {
+  from { opacity: 0; transform: scale(0.3) rotate(-5deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.result-heading.cara {
+  background: linear-gradient(135deg, var(--gold), var(--gold-glow), var(--gold-deep));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 30px rgba(255,215,0,0.7));
+}
+.result-heading.cruz {
+  background: linear-gradient(135deg, #C8A8FF, #9B59B6, #6B2D8F);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 30px rgba(155,89,182,0.7));
+}
+
+.result-decision {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(1.2rem, 3.5vw, 2rem);
+  font-weight: 700;
+  color: var(--white);
+  margin: 1rem 0;
+  text-shadow: 0 0 20px rgba(255,255,255,0.3);
+  animation: result-appear 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.5s both;
+}
+
+.ornamental-divider {
+  display: flex; align-items: center; gap: 1rem;
+  margin: 1.5rem 0;
+  width: 100%;
+  animation: fade-in 0.5s ease 0.8s both;
+}
+@keyframes fade-in { from{opacity:0} to{opacity:1} }
+.ornamental-divider::before, .ornamental-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.ornamental-icon { font-size: 1.5rem; color: var(--gold); }
+
+.result-explanation {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1rem, 2vw, 1.3rem);
+  line-height: 1.8;
+  color: rgba(240,240,255,0.9);
+  text-align: center;
+  max-width: 650px;
+}
+.result-explanation p {
+  animation: text-line-appear 0.5s ease both;
+  margin-bottom: 1rem;
+}
+.result-explanation p:nth-child(1) { animation-delay: 1s; }
+.result-explanation p:nth-child(2) { animation-delay: 1.3s; }
+.result-explanation p:nth-child(3) { animation-delay: 1.6s; }
+@keyframes text-line-appear {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== ACTION BUTTONS ===== */
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 2.5rem;
+  animation: fade-in 0.5s ease 2s both;
+}
+
+.btn-action {
+  padding: 0.9rem 1.8rem;
+  border-radius: 50px;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: var(--transition-bounce);
+  border: none;
+  position: relative;
+  overflow: hidden;
+}
+.btn-action:hover { transform: translateY(-3px) scale(1.05); }
+.btn-action:active { transform: scale(0.97); }
+
+.btn-reset {
+  background: linear-gradient(135deg, var(--purple-deep), var(--purple-mid));
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  box-shadow: 0 0 20px rgba(255,215,0,0.2);
+}
+.btn-reset:hover { box-shadow: 0 0 35px rgba(255,215,0,0.5); }
+
+.btn-retry {
+  background: linear-gradient(135deg, #0A2040, #0D3060);
+  color: var(--electric-blue);
+  border: 1px solid var(--electric-blue);
+  box-shadow: 0 0 20px rgba(0,217,255,0.2);
+}
+.btn-retry:hover { box-shadow: 0 0 35px rgba(0,217,255,0.5); }
+
+.btn-share {
+  background: linear-gradient(135deg, #1A0A30, #2D0A50);
+  color: #C8A8FF;
+  border: 1px solid #9B59B6;
+  box-shadow: 0 0 20px rgba(155,89,182,0.2);
+}
+.btn-share:hover { box-shadow: 0 0 35px rgba(155,89,182,0.5); }
+
+/* ===== HISTORY PANEL ===== */
+#btn-history {
+  position: fixed;
+  bottom: 1.5rem; right: 1.5rem;
+  background: rgba(10,22,40,0.8);
+  border: 1px solid rgba(0,217,255,0.3);
+  border-radius: 50px;
+  padding: 0.6rem 1.2rem;
+  color: var(--electric-blue);
+  font-family: 'Orbitron', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  backdrop-filter: blur(10px);
+  z-index: 100;
+}
+#btn-history:hover {
+  border-color: var(--electric-blue);
+  box-shadow: 0 0 20px rgba(0,217,255,0.4);
+  transform: translateY(-2px);
+}
+
+#history-panel {
+  position: fixed;
+  right: -420px;
+  top: 0; bottom: 0;
+  width: min(420px, 90vw);
+  background: rgba(5,11,26,0.95);
+  border-left: 1px solid rgba(0,217,255,0.2);
+  backdrop-filter: blur(20px);
+  z-index: 200;
+  transition: right 0.5s cubic-bezier(0.4,0,0.2,1);
+  padding: 2rem;
+  overflow-y: auto;
+}
+#history-panel.open { right: 0; }
+#history-panel::-webkit-scrollbar { width: 4px; }
+#history-panel::-webkit-scrollbar-track { background: transparent; }
+#history-panel::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+
+.panel-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 2rem;
+}
+.panel-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.2em;
+  color: var(--electric-blue);
+}
+#btn-close-history {
+  background: none; border: none; color: var(--white);
+  font-size: 1.5rem; cursor: pointer; opacity: 0.5;
+  transition: opacity 0.2s;
+}
+#btn-close-history:hover { opacity: 1; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.stat-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,215,0,0.1);
+  border-radius: 12px;
+  padding: 1rem;
+  text-align: center;
+}
+.stat-number {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.8rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--gold), var(--gold-glow));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.stat-label {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 0.1em;
+  margin-top: 0.3rem;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.6rem;
+}
+
+.stats-bar {
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 2rem;
+}
+.stats-bar-label {
+  display: flex; justify-content: space-between;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+  color: rgba(255,255,255,0.7);
+}
+.bar-track {
+  height: 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--electric-blue));
+  border-radius: 4px;
+  transition: width 1s cubic-bezier(0.4,0,0.2,1);
+}
+
+.history-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.history-item {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+}
+.history-item-result {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.3rem;
+}
+.history-item-result.cara { color: var(--gold); }
+.history-item-result.cruz { color: #C8A8FF; }
+.history-item-decision { color: rgba(255,255,255,0.7); font-style: italic; }
+.history-empty {
+  text-align: center;
+  color: rgba(255,255,255,0.3);
+  font-style: italic;
+  padding: 2rem;
+}
+
+/* ===== SOUND TOGGLE ===== */
+#btn-sound {
+  position: fixed;
+  bottom: 1.5rem; left: 1.5rem;
+  background: rgba(10,22,40,0.8);
+  border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 50px;
+  padding: 0.6rem 1rem;
+  color: rgba(255,215,0,0.6);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  backdrop-filter: blur(10px);
+  z-index: 100;
+}
+#btn-sound:hover {
+  border-color: var(--gold);
+  box-shadow: 0 0 20px rgba(255,215,0,0.3);
+  transform: translateY(-2px);
+}
+#btn-sound.muted { opacity: 0.4; }
+
+/* ===== SIGNATURE ===== */
+.signature {
+  position: fixed; bottom: 0.8rem; left: 50%; transform: translateX(-50%);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.2);
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+  z-index: 50;
+  pointer-events: none;
+}
+
+/* ===== KONAMI / SECRET MODE ===== */
+.secret-mode-indicator {
+  position: fixed;
+  top: 1rem; left: 50%; transform: translateX(-50%);
+  background: rgba(255,215,0,0.1);
+  border: 1px solid var(--gold);
+  border-radius: 50px;
+  padding: 0.4rem 1.2rem;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  z-index: 100;
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.secret-mode-indicator.visible { opacity: 1; }
+
+/* ===== DETERMINISTIC PICKER ===== */
+#det-picker {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(10px);
+  z-index: 300;
+  align-items: center; justify-content: center;
+  flex-direction: column;
+  gap: 2rem;
+}
+#det-picker.visible { display: flex; }
+.det-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+  text-align: center;
+}
+.det-options { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; }
+.det-btn {
+  padding: 1.5rem 3rem;
+  border-radius: 20px;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 1.5rem;
+  cursor: pointer;
+  border: 2px solid;
+  transition: var(--transition-bounce);
+  background: transparent;
+}
+.det-btn:hover { transform: scale(1.1); }
+.det-btn-cara { color: var(--gold); border-color: var(--gold); }
+.det-btn-cara:hover { background: rgba(255,215,0,0.1); box-shadow: 0 0 30px rgba(255,215,0,0.5); }
+.det-btn-cruz { color: #C8A8FF; border-color: #9B59B6; }
+.det-btn-cruz:hover { background: rgba(155,89,182,0.1); box-shadow: 0 0 30px rgba(155,89,182,0.5); }
+.det-cancel {
+  font-family: 'Orbitron', monospace; font-size: 0.7rem;
+  color: rgba(255,255,255,0.4); cursor: pointer; letter-spacing: 0.2em;
+  background: none; border: none;
+  transition: color 0.2s;
+}
+.det-cancel:hover { color: rgba(255,255,255,0.8); }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%);
+  background: rgba(10,22,40,0.95);
+  border: 1px solid var(--electric-blue);
+  border-radius: 50px;
+  padding: 0.75rem 2rem;
+  color: var(--electric-blue);
+  font-family: 'Orbitron', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  z-index: 500;
+  animation: toast-show 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  white-space: nowrap;
+}
+@keyframes toast-show {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.8); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+.toast.hiding { animation: toast-hide 0.3s ease forwards; }
+@keyframes toast-hide {
+  to { opacity: 0; transform: translateX(-50%) translateY(10px); }
+}
+
+/* ===== PARADOX MESSAGE ===== */
+.paradox-banner {
+  background: linear-gradient(135deg, rgba(255,0,128,0.1), rgba(0,217,255,0.1));
+  border: 1px solid rgba(255,0,128,0.4);
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: #FF80C0;
+  text-align: center;
+  animation: paradox-glitch 3s ease-in-out infinite;
+  margin-bottom: 1rem;
+}
+@keyframes paradox-glitch {
+  0%,90%,100% { opacity: 1; transform: skew(0); }
+  92% { opacity: 0.8; transform: skew(-1deg); }
+  94% { opacity: 1; transform: skew(0.5deg); }
+  96% { opacity: 0.9; transform: skew(-0.3deg); }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 640px) {
+  .decisions-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+  }
+  .vs-divider { flex-direction: row; }
+  .vs-line { width: 40px; height: 1px; }
+  .coin { width: 150px; height: 150px; }
+  .coin-face { font-size: 3.5rem; }
+  .coin-wrapper { width: 150px; height: 150px; }
+  .action-buttons { flex-direction: column; align-items: center; }
+  .btn-action { width: 100%; max-width: 300px; text-align: center; }
+  @keyframes coin-float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+  <div class="loading-orb"></div>
+  <p class="loading-text">Sincronizando con la mecánica cuántica...</p>
+</div>
+
+<!-- Background -->
+<canvas id="space-canvas"></canvas>
+<div class="nebula nebula-1"></div>
+<div class="nebula nebula-2"></div>
+<div class="nebula nebula-3"></div>
+<div class="stars-layer" id="stars-layer"></div>
+
+<!-- Particle container -->
+<div class="particle-container" id="particle-container"></div>
+
+<!-- Secret Mode Indicator -->
+<div class="secret-mode-indicator" id="secret-indicator">⚡ MODO DETERMINISTA ACTIVO</div>
+
+<!-- Deterministic Picker -->
+<div id="det-picker">
+  <p class="det-title">ELIGE TU REALIDAD CONSCIENTEMENTE</p>
+  <div class="det-options">
+    <button class="det-btn det-btn-cara" onclick="deterministicChoose('cara')">☀️ CARA</button>
+    <button class="det-btn det-btn-cruz" onclick="deterministicChoose('cruz')">🌙 CRUZ</button>
+  </div>
+  <button class="det-cancel" onclick="closeDeterministic()">↵ cancelar — dejar al cosmos decidir</button>
+</div>
+
+<!-- Sound Toggle -->
+<button id="btn-sound" title="Toggle sonido">🔊</button>
+
+<!-- History Button -->
+<button id="btn-history">📊 Mi Historia Cuántica</button>
+
+<!-- History Panel -->
+<div id="history-panel">
+  <div class="panel-header">
+    <span class="panel-title">REALIDADES COLAPSADAS</span>
+    <button id="btn-close-history">✕</button>
+  </div>
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-card">
+      <div class="stat-number" id="stat-total">0</div>
+      <div class="stat-label">REALIDADES<br>COLAPSADAS</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number" id="stat-streak">0</div>
+      <div class="stat-label">ÚLTIMA<br>RACHA</div>
+    </div>
+  </div>
+  <div class="stats-bar">
+    <div class="stats-bar-label">
+      <span>☀️ CARA <span id="stat-cara-pct">0%</span></span>
+      <span><span id="stat-cruz-pct">0%</span> CRUZ 🌙</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="stat-bar" style="width:50%"></div></div>
+  </div>
+  <div class="history-list" id="history-list">
+    <p class="history-empty">Aún no has colapsado ninguna realidad.<br>¡Consulta al multiverso!</p>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <!-- Header -->
+  <header class="site-header">
+    <h1 class="site-title">La Moneda Cuántica</h1>
+    <div class="quantum-divider">
+      <div class="quantum-divider-icon">✦</div>
+    </div>
+    <p class="site-subtitle">Oráculo del Multiverso · Colapsador de Realidades</p>
+  </header>
+
+  <!-- Phase 1: Input -->
+  <section id="phase-input">
+    <div id="paradox-container"></div>
+    <div class="decisions-grid">
+      <div class="decision-card">
+        <div class="decision-label cara">
+          <span class="decision-label-icon">☀️</span>
+          <span>Si sale <strong>CARA</strong> significa...</span>
+        </div>
+        <input
+          type="text"
+          id="input-cara"
+          class="decision-input"
+          maxlength="80"
+          autocomplete="off"
+          spellcheck="false"
+        >
+      </div>
+      <div class="vs-divider">
+        <div class="vs-line"></div>
+        <div class="vs-text">VS</div>
+        <div class="vs-line"></div>
+      </div>
+      <div class="decision-card">
+        <div class="decision-label cruz">
+          <span class="decision-label-icon">🌙</span>
+          <span>Si sale <strong>CRUZ</strong> significa...</span>
+        </div>
+        <input
+          type="text"
+          id="input-cruz"
+          class="decision-input"
+          maxlength="80"
+          autocomplete="off"
+          spellcheck="false"
+        >
+      </div>
+    </div>
+    <div class="launch-container">
+      <button id="btn-launch" onclick="handleLaunch()">
+        <span class="btn-launch-implosion"></span>
+        🌌 CONSULTAR EL MULTIVERSO
+      </button>
+    </div>
+  </section>
+
+  <!-- Phase 2: Coin -->
+  <section id="phase-coin">
+    <div class="coin-stage">
+      <div style="position:relative">
+        <div class="coin-wrapper">
+          <div class="coin-ring coin-ring-1"></div>
+          <div class="coin-ring coin-ring-2"></div>
+          <div class="coin-ring coin-ring-3"></div>
+          <div class="coin-glow"></div>
+          <div class="coin" id="coin">
+            <div class="coin-face coin-face-cara">
+              <span class="coin-symbol">☀️</span>
+            </div>
+            <div class="coin-face coin-face-cruz">
+              <span class="coin-symbol">🌙</span>
+            </div>
+          </div>
+        </div>
+        <div class="coin-shadow"></div>
+      </div>
+    </div>
+    <div class="quantum-status" id="quantum-status">Calculando probabilidades cuánticas...</div>
+  </section>
+
+  <!-- Phase 3: Result -->
+  <section id="phase-result">
+    <div class="result-heading" id="result-heading"></div>
+    <div class="result-decision" id="result-decision"></div>
+    <div class="ornamental-divider">
+      <div class="ornamental-icon">⟡</div>
+    </div>
+    <div class="result-explanation" id="result-explanation"></div>
+    <div class="action-buttons">
+      <button class="btn-action btn-reset" onclick="fullReset()">↻ Lanzar de Nuevo</button>
+      <button class="btn-action btn-retry" id="btn-retry" onclick="retryLaunch()">🔄 No me gusta, otra vez</button>
+      <button class="btn-action btn-share" onclick="shareResult()">📤 Compartir mi destino</button>
+    </div>
+  </section>
+</div>
+
+<!-- Signature -->
+<p class="signature">Un experimento de la humanidad × Claude × El Multiverso</p>
+
+<script>
+/* ===================================================
+   LA MONEDA CUÁNTICA — Sistema Completo
+=================================================== */
+
+// ── State ──────────────────────────────────────────
+const state = {
+  caraText: '',
+  cruzText: '',
+  result: null,
+  launchCount: 0,      // per session (for tone variation)
+  retryCount: 0,
+  soundEnabled: true,
+  secretMode: false,
+  deterministicResult: null,
+  konamiBuffer: [],
+  currentPhase: 'input', // 'input' | 'coin' | 'result'
+};
+
+// ── LocalStorage ──────────────────────────────────
+const LS = {
+  get() {
+    try {
+      return JSON.parse(localStorage.getItem('moneda-cuantica') || '{}');
+    } catch { return {}; }
+  },
+  save(data) {
+    try { localStorage.setItem('moneda-cuantica', JSON.stringify(data)); } catch {}
+  },
+  addEntry(result, caraText, cruzText, decision) {
+    const d = this.get();
+    d.total = (d.total || 0) + 1;
+    d.cara = (d.cara || 0) + (result === 'cara' ? 1 : 0);
+    d.cruz = (d.cruz || 0) + (result === 'cruz' ? 1 : 0);
+    d.history = d.history || [];
+    d.history.unshift({ result, decision, cara: caraText, cruz: cruzText, ts: Date.now() });
+    if (d.history.length > 10) d.history = d.history.slice(0, 10);
+    // streak (consecutive same result)
+    let streak = 1;
+    for (let i = 1; i < d.history.length; i++) {
+      if (d.history[i].result === result) streak++;
+      else break;
+    }
+    d.streak = streak;
+    this.save(d);
+    return d;
+  }
+};
+
+// ── Placeholder rotation ──────────────────────────
+const placeholders = [
+  ['Renuncio mañana', 'Me quedo un año más'],
+  ['Le escribo', 'Espero'],
+  ['Viajo en marzo', 'Ahorro hasta junio'],
+  ['Lanzo mi startup', 'Planifico 3 meses más'],
+  ['Digo la verdad', 'Guardo el secreto'],
+  ['Acepto la oferta', 'Negocio más'],
+  ['Le pido perdón', 'Espero que pase'],
+  ['Cambio de ciudad', 'Me quedo aquí'],
+];
+let placeholderIdx = 0;
+const inputCara = document.getElementById('input-cara');
+const inputCruz = document.getElementById('input-cruz');
+
+function rotatePlaceholders() {
+  placeholderIdx = (placeholderIdx + 1) % placeholders.length;
+  inputCara.placeholder = placeholders[placeholderIdx][0];
+  inputCruz.placeholder = placeholders[placeholderIdx][1];
+}
+inputCara.placeholder = placeholders[0][0];
+inputCruz.placeholder = placeholders[0][1];
+setInterval(rotatePlaceholders, 5000);
+
+// ── Konami Code ────────────────────────────────────
+const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+document.addEventListener('keydown', (e) => {
+  state.konamiBuffer.push(e.key);
+  if (state.konamiBuffer.length > 10) state.konamiBuffer.shift();
+  if (state.konamiBuffer.join(',') === KONAMI.join(',')) {
+    toggleSecretMode();
+    state.konamiBuffer = [];
+  }
+});
+
+function toggleSecretMode() {
+  state.secretMode = !state.secretMode;
+  const ind = document.getElementById('secret-indicator');
+  ind.classList.toggle('visible', state.secretMode);
+  showToast(state.secretMode ? '⚡ Modo Determinista activado' : '🌌 Libre albedrío restaurado');
+}
+
+function deterministicChoose(choice) {
+  state.deterministicResult = choice;
+  document.getElementById('det-picker').classList.remove('visible');
+  performLaunch(choice);
+}
+
+function closeDeterministic() {
+  document.getElementById('det-picker').classList.remove('visible');
+  state.deterministicResult = null;
+  // do random
+  const r = Math.random() < 0.5 ? 'cara' : 'cruz';
+  performLaunch(r);
+}
+
+// ── Easter Egg Detection ──────────────────────────
+const easterEggMap = {
+  amor: 'romantic', love: 'romantic', corazón: 'romantic', enamorado: 'romantic',
+  dinero: 'money', money: 'money', plata: 'money', millón: 'money', inversión: 'money',
+  trabajo: 'work', job: 'work', oficina: 'work', empresa: 'work', jefe: 'work',
+  viaje: 'travel', travel: 'travel', volar: 'travel', avión: 'travel', vacación: 'travel',
+  'salvador dalí': 'dali', dali: 'dali', 'dalí': 'dali',
+};
+
+function detectEasterEgg(cara, cruz) {
+  const combined = (cara + ' ' + cruz).toLowerCase();
+  for (const [keyword, tag] of Object.entries(easterEggMap)) {
+    if (combined.includes(keyword)) return tag;
+  }
+  return null;
+}
+
+// ── Time of day ────────────────────────────────────
+function getTimeOfDay() {
+  const h = new Date().getHours();
+  if (h < 6) return 'night';
+  if (h < 12) return 'morning';
+  if (h < 18) return 'afternoon';
+  return 'evening';
+}
+
+// ── Explanation Generator ─────────────────────────
+const explanations = {
+  cara: {
+    morning: [
+      `La aurora cuántica ha hablado. Mientras dormías, mil universos paralelos deliberaron, y en <em>este</em> —el que importa— la respuesta es un rotundo SÍ. Las partículas subatómicas no se alinean por accidente. Este momento fue calibrado hace 13.800 millones de años.`,
+      `El cosmos madruga cuando hay algo importante que decidir. Esta moneda, en este momento preciso, ha colapsado en el universo de la acción. ¿Coincidencia? La física cuántica dice que no existe tal cosa.`,
+      `Las mañanas son el momento de mayor coherencia cuántica. Tu intención, amplificada por el campo de posibilidades, ha elegido este camino. Energía, momentum, y quizás el café que tomaste hace un rato: todo apunta al SÍ.`,
+    ],
+    afternoon: [
+      `En el punto álgido del día, cuando la energía está en equilibrio entre la acción y la reflexión, el universo ha elegido por ti. No es una coincidencia que hayas preguntado justo ahora. Algo en tu interior ya sabía la respuesta.`,
+      `La moneda ha aterrizado en CARA. En el gran teatro del multiverso, este es el acto en que el protagonista —tú— da un paso adelante. La física cuántica es clara: observar el resultado lo crea. Ya lo creaste.`,
+    ],
+    evening: [
+      `Con la luz del atardecer tiñendo el horizonte de posibilidades, el cosmos susurra con más claridad. CARA. El universo te invita a actuar antes de que caiga la noche sobre esta oportunidad.`,
+      `Las tardes son el momento en que la reflexión se convierte en resolución. El multiverso ha seleccionado para ti el camino del SÍ, no al azar, sino porque estás listo. La moneda solo confirmó lo que ya sabías.`,
+    ],
+    night: [
+      `En la quietud de la noche, cuando el ruido del mundo se apaga, la señal cuántica llega más clara. El cosmos nocturno —ese que contemplaste alguna vez con asombro— dice SÍ. Algunas decisiones se entienden mejor bajo las estrellas.`,
+      `La noche cuántica revela lo que el día oculta: que ya tenías la respuesta. La moneda simplemente colapsó el estado de superposición que mantenías. Ahora existe una sola realidad: la del SÍ.`,
+    ],
+    generic: [
+      `La moneda cuántica ha colapsado en el universo del cambio. Quizás es tiempo de saltar al vacío, o quizás simplemente los átomos se alinearon así. Lo hermoso es que ahora tienes permiso del cosmos para hacer lo que secretamente ya querías. O tírala de nuevo. Libre albedrío y todo eso.`,
+      `En el multiverso infinito, elegiste este camino. No porque la moneda lo decida, sino porque tú elegiste lanzarla en este momento. ¿Coincidencia? Heisenberg no lo creería. La física cuántica dice que el observador cambia el resultado. Tú eres el observador. Tú eres el resultado.`,
+      `El cosmos alinea sus fuerzas. Las estrellas susurraron tu nombre. Mercurio está en tránsito retrógrado (siempre lo está para algo), pero en tu caso específico, significa que es el momento PERFECTO para actuar. La moneda rara vez miente. Y cuando miente, es para enseñarte algo.`,
+      `Hay universos en los que no lanzaste esta moneda. En todos ellos, te arrepentiste. En este universo —el único que te pertenece— el resultado es CARA. Tómalo como el empujoncito cósmico que necesitabas desde hace... ¿cuánto tiempo llevas postergando esto?`,
+    ],
+  },
+  cruz: {
+    morning: [
+      `La moneda ha elegido la prudencia matutina. No todo inicio de día debe ser un inicio de acción. Algunos universos se construyen lentamente, capa por capa, como la bóveda celeste que aún no terminó de apagarse. Espera, pero espera con propósito.`,
+      `CRUZ en la mañana no es un mal augurio; es una invitación a la paciencia estratégica. Los mejores proyectos se construyen en la quietud. El multiverso no dice NO, dice "todavía no" y "mientras tanto, prepárate".`,
+    ],
+    afternoon: [
+      `A mitad de camino, el universo sugiere una pausa. No una detención, sino ese tipo de pausa que los músicos de jazz llaman "el silencio que contiene la nota siguiente". CRUZ hoy, movimiento mañana.`,
+      `Plot twist cósmico: el universo dice 'nah'. Pero hey, hay otros universos donde lanzaste de nuevo y salió CARA. Este es solo uno. Tus opciones son infinitas; tu tiempo, finito. Elige sabiamente o lanza de nuevo.`,
+    ],
+    evening: [
+      `Al atardecer, la sabiduría del cosmos se manifiesta en pausas estratégicas. CRUZ no es el fin; es el espacio entre el problema y la solución. Como en los mejores poemas: lo que no se dice a veces define el significado.`,
+      `La tarde cuántica sugiere reflexión. Hay fuerzas invisibles sugiriendo otra dirección. No es un NO, es un "hay información que aún no tienes y que cambiaría tu decisión". El universo no te cierra puertas; te ahorra escaleras equivocadas.`,
+    ],
+    night: [
+      `La noche cuántica trae CRUZ, el símbolo de la luna: paciencia, ciclos, mareas. No todas las decisiones deben tomarse en el día. Algunas necesitan madurar en la oscuridad, como el pan, como el vino, como las mejores ideas.`,
+      `Bajo la luna, la moneda eligió la contemplación. A veces el NO es el SÍ que no sabíamos que necesitábamos. En este universo nocturno, la respuesta te da tiempo: para pensar, para preparar, para llegar más fuerte.`,
+    ],
+    generic: [
+      `El universo sugiere paciencia, ese arte olvidado en la era del instant gratification. Tal vez las señales ya están ahí y no las has visto. O tal vez la moneda simplemente prefiere el drama de la anticipación. En el amor, como en la física cuántica, observar cambia el resultado. Procede con cautela... o relánzame.`,
+      `A veces el NO es el SÍ que no sabíamos que necesitábamos. Esta moneda ha caído en CRUZ, el universo de la sabiduría lenta, de la estrategia paciente, de los que llegan lejos porque no se apresuraron a llegar pronto.`,
+      `Hay fuerzas invisibles sugiriendo otra dirección. No es una negación; es una redirección. El GPS cósmico ha recalculado tu ruta. La nueva ruta puede ser más larga, pero evita los embotellamientos kármicos de la decisión apresurada.`,
+      `La moneda cuántica conoce algo que tú aún no. Por eso eligió CRUZ. No por capricho, no por azar (el azar no existe en mecánica cuántica), sino porque en el campo de posibilidades, la opción que elegiste para CARA tiene consecuencias que este universo decidió evitarte. Por ahora.`,
+    ],
+  },
+};
+
+const easterEggExplanations = {
+  romantic: {
+    cara: `Ah, el amor. Esa perturbación cuántica del corazón que hace que dos partículas, sin importar la distancia, permanezcan entrelazadas para siempre. La moneda ha elegido el camino del sentimiento. El universo romántico ha hablado, y lo ha hecho en el idioma de los que se atreven. Ve. Dilo. Siente. La física cuántica de las emociones dice que el estado de "enamorado-pero-callado" no puede sostenerse indefinidamente. Colapsa ahora, conscientemente, hacia el amor.`,
+    cruz: `El amor tiene sus propios tiempos cuánticos, y no siempre coinciden con los nuestros. CRUZ en el amor no es derrota; es la danza elegante de la anticipación. Hay universos donde la precipitación arruinó algo hermoso que la paciencia habría construido. Este es el universo donde esperas... y las cosas buenas se construyen solas. Por ahora, guarda el secreto que hace arder tu pecho y deja que el fuego te guíe al momento correcto.`,
+  },
+  money: {
+    cara: `¡El capitalismo cuántico ha hablado! La moneda —literalmente una moneda— eligió la ruta de la prosperidad. El universo financiero, ese ente misterioso que mueve mercados con el aleteo de una mariposa en Tokio, dice SÍ. Avanza. Invierte. Mueve ficha. Solo recuerda que el dinero es energía, y la energía en movimiento genera más energía. O algo así dijeron en ese podcast de emprendimiento que escuchaste. Sea como sea: ¡CARA!`,
+    cruz: `Los mercados cuánticos fluctúan, y hoy fluctuaron hacia la prudencia. CRUZ financiera no es bancarrota; es la sabiduría del inversor que sabe cuándo no actuar. Warren Buffett esperó décadas. El universo te está pidiendo que hagas lo mismo, pero con más estilo. Diversifica. Planifica. O simplemente guarda el dinero debajo del colchón cuántico y espera mejores condiciones del multiverso.`,
+  },
+  work: [
+    { result: 'cara', text: `Las dinámicas corporativas del multiverso han alineado sus KPIs para señalar hacia CARA. El universo laboral, en su infinita burocracia cósmica, ha aprobado tu solicitud de cambio. Procede con el onboarding de la nueva realidad. Se requiere: valentía, resiliencia, y actualización del perfil de LinkedIn antes del lanzamiento. Sinergia cuántica garantizada. ¡Resultados no garantizados, pero el viaje sí!` },
+    { result: 'cruz', text: `El multiverso corporativo solicita un período de cooling-off antes de tomar decisiones estratégicas. CRUZ en el ámbito laboral es la reunión de alineación que precede al gran anuncio. No todo cambio requiere urgencia; algunos requieren el momento correcto en el quarter correcto. Espera la próxima performance review del universo. Llegará. Con bonus.` },
+  ],
+  travel: {
+    cara: `¡El cosmos de los viajeros ha abierto el boarding gate! Las coordenadas cuánticas han sido calculadas y tu destino existe en el mapa del multiverso. La moneda, esa pequeña exploradora metálica, ha volado hacia CARA con la gracia de un avión de papel lanzado desde la cima del mundo. Haz la maleta. Actualiza el pasaporte. Toma el vuelo. Los mejores recuerdos no caben en el equipaje de mano.`,
+    cruz: `El universo de los viajeros no dice "no vayas"; dice "planifica mejor y el viaje valdrá el doble". CRUZ en modo aventurero es el mapa que aún no terminaste de trazar, el itinerario que tiene huecos perfectos para lo inesperado. Espera el momento en que el viaje sea inevitable, y entonces, salta sin mirar atrás. Algunos destinos se disfrutan más cuando llegan en el momento justo.`,
+  },
+  dali: {
+    cara: `¡Los relojes blandos del surrealismo cuántico han derretido el tiempo en CARA! Salvador Dalí —cuya bigote era en sí mismo un portal interdimensional— habría aprobado este lanzamiento. El elefante con patas de araña camina hacia tu decisión. Las hormigas del subconsciente bailan en tus dudas y las convierten en certezas líquidas. El ojo que observa la moneda es también observado por la moneda. En el sueño que es la vigilia y la vigilia que es el sueño, CARA grita desde el lienzo del cosmos: ¡ADELANTE, GENIO INCOMPRENDIDO! La persistencia de la memoria dice que este momento siempre habrá existido.`,
+    cruz: `El rinoceronte cósmico ha girado sobre su propio cuerno y apuntado hacia CRUZ. Dalí estaría de acuerdo: "La diferencia entre un loco y yo es que yo no estoy loco; solo espero". La langosta de teléfono no tiene línea todavía. El pan blando de la indecisión se derrite sobre la rama del tiempo. Los elefantes de piernas largas caminan en la dirección opuesta. Esto, querido soñador, significa que el surrealismo del universo te pide una cosa: espera a que los peces salgan del agua y te cuenten lo que vieron en el fondo. Entonces, y solo entonces, decide.`,
+  },
+};
+
+function getExplanation(result, cara, cruz, retryCount) {
+  const egg = detectEasterEgg(cara, cruz);
+  const time = getTimeOfDay();
+
+  // Check paradox
+  if (cara.trim().toLowerCase() === cruz.trim().toLowerCase() && cara.trim() !== '') {
+    return `<p>⚠️ <em>Paradoja cuántica detectada.</em> Las dos ramas de tu realidad son idénticas, lo que crea un bucle de retroalimentación en el campo de Higgs. El multiverso está levemente perturbado, pero continúa.</p><p>Entiéndase: si CARA y CRUZ significan lo mismo, la moneda ya no importa. Lo que importa es que ya decidiste. Siempre supiste la respuesta. La física cuántica solo te dio el empujón.</p>`;
+  }
+
+  // Easter eggs
+  if (egg === 'dali') {
+    return `<p>${easterEggExplanations.dali[result]}</p>`;
+  }
+  if (egg === 'romantic') {
+    return `<p>${easterEggExplanations.romantic[result]}</p>`;
+  }
+  if (egg === 'money') {
+    return `<p>${easterEggExplanations.money[result]}</p>`;
+  }
+  if (egg === 'travel') {
+    return `<p>${easterEggExplanations.travel[result]}</p>`;
+  }
+  if (egg === 'work') {
+    const w = easterEggExplanations.work.find(x => x.result === result);
+    if (w) return `<p>${w.text}</p>`;
+  }
+
+  // Retry mode (more playful)
+  if (retryCount > 0) {
+    const retryLines = {
+      cara: [
+        `Insististe. El multiverso tomó nota. Esta vez CARA ganó de forma más contundente — con un 73.2% de los universos paralelos de acuerdo, según datos que me acabo de inventar pero que suenan muy convincentes.`,
+        `Ah, el relanzamiento. La herejía del libre albedrío contra el determinismo cuántico. Esta vez el cosmos dice SÍ, y además lo dice en mayúsculas, con exclamación, y una ligera expresión de "¿ya estás contento?".`,
+        `Segunda opinión cuántica obtenida: CARA. El 99.7% de los físicos cuánticos coinciden en que este resultado es igual de válido que el anterior. El 0.3% restante está atrapado en su propio gato de Schrödinger.`,
+      ],
+      cruz: [
+        `Insististe en consultar al universo. El universo, con la paciencia infinita que solo tiene quien existe hace 13.800 millones de años, volvió a decir CRUZ. Hay coherencia en el cosmos. Quizás hay un mensaje ahí.`,
+        `Segunda tirada, misma canción. El multiverso es terco cuando quiere serlo. CRUZ de nuevo. A veces el universo no necesita que lo convenzas; necesita que lo escuches.`,
+        `El cosmos confirma: CRUZ. No porque la primera vez no fuera suficiente, sino porque quería asegurarse de que lo oíste bien. No eres olvidadizo. Solo escéptico. Eso también es válido.`,
+      ],
+    };
+    const arr = retryLines[result];
+    return `<p>${arr[Math.floor(Math.random() * arr.length)]}</p>`;
+  }
+
+  // Regular explanations
+  const pool = explanations[result];
+  const timePool = pool[time] || pool.generic;
+  const genericPool = pool.generic;
+  const allPool = [...timePool, ...genericPool];
+  return `<p>${allPool[Math.floor(Math.random() * allPool.length)]}</p>`;
+}
+
+// ── Sound Engine ──────────────────────────────────
+const Audio = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  }
+  return audioCtx;
+}
+
+function playSound(type) {
+  if (!state.soundEnabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+
+  if (type === 'whoosh') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(80, now + 0.4);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+    osc.start(now); osc.stop(now + 0.5);
+  }
+
+  if (type === 'clink') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1200, now);
+    osc.frequency.exponentialRampToValueAtTime(600, now + 0.2);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.start(now); osc.stop(now + 0.3);
+  }
+
+  if (type === 'gong') {
+    [200, 300, 400].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now + i * 0.05);
+      gain.gain.linearRampToValueAtTime(0.12, now + i * 0.05 + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 1.5);
+      osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 1.5);
+    });
+  }
+
+  if (type === 'chime') {
+    [880, 1100, 1320, 1760].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now + i * 0.12);
+      gain.gain.linearRampToValueAtTime(0.07, now + i * 0.12 + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 1);
+      osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 1);
+    });
+  }
+}
+
+// ── Particle System ────────────────────────────────
+function burst(x, y, count = 40) {
+  const container = document.getElementById('particle-container');
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 8 + 3;
+    const angle = (Math.random() * 360) * Math.PI / 180;
+    const dist = Math.random() * 250 + 80;
+    const dur = Math.random() * 1 + 0.8;
+    const colors = ['#FFD700','#FFA500','#FFE55C','#FFFFFF','#00D9FF','#C8A8FF'];
+    p.style.cssText = `
+      left:${x}px; top:${y}px;
+      width:${size}px; height:${size}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      --tx:${Math.cos(angle)*dist}px;
+      --ty:${Math.sin(angle)*dist - 100}px;
+      --dur:${dur}s;
+      animation-delay:${Math.random()*0.2}s;
+      box-shadow: 0 0 ${size}px currentColor;
+    `;
+    container.appendChild(p);
+    setTimeout(() => p.remove(), (dur + 0.3) * 1000);
+  }
+}
+
+function getCoinCenter() {
+  const coin = document.getElementById('coin');
+  const rect = coin.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+}
+
+// ── Stars Generation ──────────────────────────────
+function generateStars() {
+  const layer = document.getElementById('stars-layer');
+  const count = window.innerWidth < 640 ? 80 : 150;
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() < 0.8 ? Math.random() * 2 + 0.5 : Math.random() * 3 + 2;
+    const minO = Math.random() * 0.3;
+    const maxO = minO + Math.random() * 0.7 + 0.2;
+    star.style.cssText = `
+      left:${Math.random()*100}%;
+      top:${Math.random()*100}%;
+      width:${size}px; height:${size}px;
+      --duration:${Math.random()*4+2}s;
+      --delay:-${Math.random()*5}s;
+      --min-opacity:${minO};
+      --max-opacity:${Math.min(maxO,1)};
+    `;
+    layer.appendChild(star);
+  }
+}
+
+// ── Parallax ──────────────────────────────────────
+if (window.innerWidth > 640) {
+  document.addEventListener('mousemove', (e) => {
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    const dx = (e.clientX - cx) / cx * 15;
+    const dy = (e.clientY - cy) / cy * 10;
+    document.querySelectorAll('.nebula').forEach((n, i) => {
+      const factor = (i + 1) * 0.4;
+      n.style.transform = `translate(${dx * factor}px, ${dy * factor}px)`;
+    });
+  });
+}
+
+// ── Button mouse tracking ─────────────────────────
+const btnLaunch = document.getElementById('btn-launch');
+btnLaunch.addEventListener('mousemove', (e) => {
+  const rect = btnLaunch.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width * 100).toFixed(1);
+  const y = ((e.clientY - rect.top) / rect.height * 100).toFixed(1);
+  btnLaunch.style.setProperty('--mx', x + '%');
+  btnLaunch.style.setProperty('--my', y + '%');
+});
+
+// ── Main Launch Handler ────────────────────────────
+function handleLaunch() {
+  const cara = inputCara.value.trim();
+  const cruz = inputCruz.value.trim();
+
+  if (!cara || !cruz) {
+    const empty = !cara ? inputCara : inputCruz;
+    empty.focus();
+    empty.style.borderBottomColor = '#FF4444';
+    showToast('✦ Define ambas opciones para consultar al cosmos');
+    setTimeout(() => empty.style.borderBottomColor = '', 1500);
+    return;
+  }
+
+  state.caraText = cara;
+  state.cruzText = cruz;
+
+  // Implosion animation
+  btnLaunch.classList.add('imploding');
+  setTimeout(() => btnLaunch.classList.remove('imploding'), 600);
+
+  if (state.secretMode) {
+    document.getElementById('det-picker').classList.add('visible');
+    return;
+  }
+
+  const result = Math.random() < 0.5 ? 'cara' : 'cruz';
+  performLaunch(result);
+}
+
+function performLaunch(result) {
+  state.result = result;
+  state.launchCount++;
+
+  // Phase transition: input → coin
+  showPhase('coin');
+  playSound('whoosh');
+
+  // Start spinning coin
+  const coin = document.getElementById('coin');
+  const statusEl = document.getElementById('quantum-status');
+  const messages = [
+    'Colapsando función de onda...',
+    'Consultando universos paralelos...',
+    'Calculando probabilidades cuánticas...',
+    'Entrelazando partículas...',
+    'Sincronizando con el multiverso...',
+  ];
+  let msgIdx = 0;
+  const msgInterval = setInterval(() => {
+    statusEl.textContent = messages[++msgIdx % messages.length];
+  }, 600);
+
+  // Apply final rotation based on result
+  // If result is 'cara', end on a multiple of 360 (showing cara face)
+  // If result is 'cruz', end on 180 + multiple of 360 (showing cruz face)
+  const extraSpins = Math.floor(Math.random() * 2) * 360;
+  const finalAngle = result === 'cara'
+    ? 2520 + extraSpins
+    : 2520 + 180 + extraSpins;
+
+  // Override animation with custom keyframe
+  coin.style.animation = 'none';
+  coin.offsetHeight; // force reflow
+  coin.style.animation = 'coin-spin-start 3.5s cubic-bezier(0.22,1,0.36,1) forwards';
+
+  // Clink sounds during spin
+  let clinkCount = 0;
+  const clinkInterval = setInterval(() => {
+    playSound('clink');
+    clinkCount++;
+    if (clinkCount >= 6) clearInterval(clinkInterval);
+  }, 400);
+
+  setTimeout(() => {
+    clearInterval(msgInterval);
+    clearInterval(clinkInterval);
+    statusEl.textContent = 'Colapsando realidad...';
+    playSound('gong');
+
+    // Light ray
+    const ray = document.createElement('div');
+    ray.className = 'light-ray';
+    document.body.appendChild(ray);
+    setTimeout(() => ray.remove(), 900);
+
+    // Burst particles
+    const center = getCoinCenter();
+    burst(center.x, center.y, 60);
+
+    // After burst, show result
+    setTimeout(() => {
+      clearInterval(msgInterval);
+      // Save to history
+      const decision = result === 'cara' ? state.caraText : state.cruzText;
+      LS.addEntry(result, state.caraText, state.cruzText, decision);
+
+      showResult(result);
+      playSound('chime');
+    }, 600);
+
+  }, 3500);
+}
+
+// ── Phase Management ──────────────────────────────
+function showPhase(phase) {
+  const inputSec = document.getElementById('phase-input');
+  const coinSec = document.getElementById('phase-coin');
+  const resultSec = document.getElementById('phase-result');
+
+  if (phase === 'coin') {
+    inputSec.classList.add('fading-out');
+    setTimeout(() => {
+      inputSec.style.display = 'none';
+      coinSec.classList.add('visible');
+    }, 600);
+    resultSec.classList.remove('visible');
+    state.currentPhase = 'coin';
+  } else if (phase === 'result') {
+    coinSec.classList.remove('visible');
+    resultSec.classList.add('visible');
+    state.currentPhase = 'result';
+  } else if (phase === 'input') {
+    coinSec.classList.remove('visible');
+    resultSec.classList.remove('visible');
+    inputSec.style.display = '';
+    inputSec.classList.remove('fading-out');
+    inputSec.style.animation = 'none';
+    inputSec.offsetHeight;
+    inputSec.style.animation = 'fade-up 0.8s ease both';
+    state.currentPhase = 'input';
+  }
+}
+
+function showResult(result) {
+  const heading = document.getElementById('result-heading');
+  const decisionEl = document.getElementById('result-decision');
+  const explanationEl = document.getElementById('result-explanation');
+
+  heading.className = 'result-heading ' + result;
+  heading.textContent = result === 'cara' ? '☀️ CARA' : '🌙 CRUZ';
+
+  const decision = result === 'cara' ? state.caraText : state.cruzText;
+  decisionEl.textContent = `"${decision}"`;
+
+  explanationEl.innerHTML = '';
+  const explanation = getExplanation(result, state.caraText, state.cruzText, state.retryCount);
+  // Split into paragraphs
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = explanation;
+  tempDiv.querySelectorAll('p').forEach(p => {
+    explanationEl.appendChild(p.cloneNode(true));
+  });
+  if (!explanationEl.children.length) {
+    explanationEl.innerHTML = explanation;
+  }
+
+  // Retry button — disable after 3 retries
+  const retryBtn = document.getElementById('btn-retry');
+  if (state.retryCount >= 2) {
+    retryBtn.disabled = true;
+    retryBtn.style.opacity = '0.3';
+    retryBtn.title = 'El multiverso ya tomó su decisión final';
+    retryBtn.textContent = '🚫 El cosmos ha decidido';
+  } else {
+    retryBtn.disabled = false;
+    retryBtn.style.opacity = '';
+    retryBtn.textContent = '🔄 No me gusta, otra vez';
+  }
+
+  showPhase('result');
+  updateHistory();
+}
+
+// ── Full Reset ────────────────────────────────────
+function fullReset() {
+  state.caraText = '';
+  state.cruzText = '';
+  state.result = null;
+  state.retryCount = 0;
+
+  inputCara.value = '';
+  inputCruz.value = '';
+
+  // Reset coin animation
+  const coin = document.getElementById('coin');
+  coin.style.animation = 'none';
+  coin.offsetHeight;
+  coin.style.animation = 'coin-float 3s ease-in-out infinite';
+
+  // Reset retry button
+  const retryBtn = document.getElementById('btn-retry');
+  retryBtn.disabled = false;
+  retryBtn.style.opacity = '';
+  retryBtn.textContent = '🔄 No me gusta, otra vez';
+
+  showPhase('input');
+}
+
+// ── Retry ─────────────────────────────────────────
+function retryLaunch() {
+  if (state.retryCount >= 2) return;
+  state.retryCount++;
+
+  // Reset coin
+  const coin = document.getElementById('coin');
+  coin.style.animation = 'none';
+  coin.offsetHeight;
+  coin.style.animation = 'coin-float 3s ease-in-out infinite';
+
+  // Hide result, show coin
+  document.getElementById('phase-result').classList.remove('visible');
+  document.getElementById('phase-coin').classList.add('visible');
+
+  const result = Math.random() < 0.5 ? 'cara' : 'cruz';
+  performLaunch(result);
+}
+
+// ── Share ──────────────────────────────────────────
+function shareResult() {
+  const result = state.result;
+  const decision = result === 'cara' ? state.caraText : state.cruzText;
+  const emoji = result === 'cara' ? '☀️' : '🌙';
+  const text = `${emoji} El oráculo cuántico ha hablado:\n"${decision}"\n\n— La Moneda Cuántica · Oráculo del Multiverso`;
+
+  if (navigator.share) {
+    navigator.share({ title: 'La Moneda Cuántica', text }).catch(() => copyToClipboard(text));
+  } else {
+    copyToClipboard(text);
+  }
+}
+
+function copyToClipboard(text) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('📋 Destino copiado al portapapeles');
+    }).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast('📋 Destino copiado'); } catch {}
+  document.body.removeChild(ta);
+}
+
+// ── History Panel ─────────────────────────────────
+function updateHistory() {
+  const d = LS.get();
+  document.getElementById('stat-total').textContent = d.total || 0;
+  document.getElementById('stat-streak').textContent = d.streak || 1;
+
+  const total = (d.total || 0);
+  const cara = (d.cara || 0);
+  const cruz = (d.cruz || 0);
+  const caraPct = total > 0 ? Math.round(cara / total * 100) : 50;
+  const cruzPct = total > 0 ? Math.round(cruz / total * 100) : 50;
+  document.getElementById('stat-cara-pct').textContent = caraPct + '%';
+  document.getElementById('stat-cruz-pct').textContent = cruzPct + '%';
+  document.getElementById('stat-bar').style.width = caraPct + '%';
+
+  const list = document.getElementById('history-list');
+  if (!d.history || d.history.length === 0) {
+    list.innerHTML = '<p class="history-empty">Aún no has colapsado ninguna realidad.<br>¡Consulta al multiverso!</p>';
+    return;
+  }
+
+  list.innerHTML = d.history.map(h => `
+    <div class="history-item">
+      <div class="history-item-result ${h.result}">${h.result === 'cara' ? '☀️ CARA' : '🌙 CRUZ'}</div>
+      <div class="history-item-decision">${escapeHtml(h.decision)}</div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+document.getElementById('btn-history').addEventListener('click', () => {
+  updateHistory();
+  document.getElementById('history-panel').classList.add('open');
+});
+document.getElementById('btn-close-history').addEventListener('click', () => {
+  document.getElementById('history-panel').classList.remove('open');
+});
+
+// ── Sound Toggle ──────────────────────────────────
+document.getElementById('btn-sound').addEventListener('click', () => {
+  state.soundEnabled = !state.soundEnabled;
+  document.getElementById('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
+  document.getElementById('btn-sound').classList.toggle('muted', !state.soundEnabled);
+  showToast(state.soundEnabled ? '🔊 Sonido activado' : '🔇 Sonido desactivado');
+});
+
+// ── Toast ─────────────────────────────────────────
+let toastTimeout;
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  clearTimeout(toastTimeout);
+
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+
+  toastTimeout = setTimeout(() => {
+    t.classList.add('hiding');
+    setTimeout(() => t.remove(), 400);
+  }, 2500);
+}
+
+// ── Init ──────────────────────────────────────────
+generateStars();
+updateHistory();
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loading-screen').classList.add('hidden');
+  }, 1800);
+});
+
+// Keyboard shortcut: Enter to launch
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && state.currentPhase === 'input') {
+    handleLaunch();
+  }
+  if (e.key === 'Escape') {
+    document.getElementById('history-panel').classList.remove('open');
+    document.getElementById('det-picker').classList.remove('visible');
+  }
+});
+
+// Close history panel when clicking outside
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('history-panel');
+  const btn = document.getElementById('btn-history');
+  if (panel.classList.contains('open') && !panel.contains(e.target) && e.target !== btn) {
+    panel.classList.remove('open');
+  }
+});
+</script>
+</body>
+</html>
